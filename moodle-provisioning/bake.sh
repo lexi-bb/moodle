@@ -40,9 +40,15 @@ PHP="8.3"
 
 # Bespoke theme (doc Phase 0.1). Leave THEME_REPO empty to bake stock Moodle.
 THEME_REPO="git@github.com:lexi-bb/moodle.git"
-# Pinned commit (a tag also works). 4f637e7 = "centralize main-site URL for
-# nav/footer links", main as of 2026-10-02. Bump this to ship theme changes.
-THEME_REF="4f637e7b06c55df63c6aed8a7ed5dc374ba74942"
+# Pinned commit (a tag also works). Bump this to ship theme changes.
+# 04a65f0 = "Add provisioning scripts" (2026-12-11). Its basilicabio-theme/ is
+# byte-identical to the repo root at 4f637e7, the theme baked into v11-v17.
+THEME_REF="04a65f0e2bc77c7feb626abc226fe2cddbb29c59"
+# Directory inside the repo that holds the theme (its version.php). Only this
+# directory is installed: the rest of the repo (moodle-provisioning/, CI
+# config) must never reach the web-served theme directory. Commits before
+# c33dc2d had the theme at the repo root; set THEME_SUBDIR="" to bake one.
+THEME_SUBDIR="basilicabio-theme"
 # SSH access: if this SecureString exists it is used as a read-only GitHub
 # deploy key, for the duration of the clone only (never left on disk). If it
 # does not exist, a github.com SSH URL is cloned over anonymous HTTPS instead,
@@ -201,14 +207,19 @@ if [ -n "$THEME_REPO" ]; then
       die "SSH theme URL needs a deploy key in $THEME_DEPLOY_KEY_PARAM"
     fi
   fi
-  rm -rf "$THEME_DIR"
-  GIT_TERMINAL_PROMPT=0 git clone -q "$clone_url" "$THEME_DIR" \
+  # Clone OUTSIDE the web root, then copy in only the theme directory.
+  src="$keydir/src"
+  GIT_TERMINAL_PROMPT=0 git clone -q "$clone_url" "$src" \
     || die "theme clone failed ($clone_url). If the repo is now private, add a read-only deploy key as $THEME_DEPLOY_KEY_PARAM"
-  git -C "$THEME_DIR" -c advice.detachedHead=false checkout -q "$THEME_REF" || die "THEME_REF $THEME_REF not found in $clone_url"
-  theme_sha=$(git -C "$THEME_DIR" rev-parse HEAD)
-  unset GIT_SSH_COMMAND; rm -rf "$keydir"; trap - EXIT
-  [ -f "$THEME_DIR/version.php" ] && grep -q "theme_academi" "$THEME_DIR/version.php" \
-    || die "$THEME_REPO @ $THEME_REF is not theme_academi (no matching version.php at the repo root)"
+  git -C "$src" -c advice.detachedHead=false checkout -q "$THEME_REF" || die "THEME_REF $THEME_REF not found in $clone_url"
+  theme_sha=$(git -C "$src" rev-parse HEAD)
+  unset GIT_SSH_COMMAND; rm -f "$keydir/key"
+  theme_src="$src${THEME_SUBDIR:+/$THEME_SUBDIR}"
+  [ -f "$theme_src/version.php" ] && grep -q "theme_academi" "$theme_src/version.php" \
+    || die "$THEME_REPO @ $THEME_REF has no theme_academi version.php in '${THEME_SUBDIR:-<repo root>}' — check THEME_SUBDIR"
+  rm -rf "$THEME_DIR"; mkdir -p "$THEME_DIR"
+  cp -a "$theme_src/." "$THEME_DIR/"
+  rm -rf "$keydir"; trap - EXIT
   for f in "${THEME_NON_RUNTIME[@]}"; do rm -rf "${THEME_DIR:?}/$f"; done
   echo "$THEME_REPO $theme_sha" > "$MOODLE_DIR/.baked-theme"
   log "  installed theme_academi $(grep -oE "release *= *'[^']*'" "$THEME_DIR/version.php" | cut -d"'" -f2) at ${theme_sha:0:12}"
@@ -323,6 +334,7 @@ if [ -n "$THEME_REPO" ]; then
     check "theme at pinned commit"    "grep -q ' $THEME_REF\$' $MOODLE_DIR/.baked-theme"
   fi
   check "no db-settings.sql in web root" "[ ! -e $THEME_DIR/db-settings.sql ] && [ ! -e $THEME_DIR/.git ]"
+  check "no provisioning in web root"  "[ -z \"\$(find $MOODLE_DIR/public \\( -name bake.sh -o -name moodle-restore.sh -o -name moodle-provisioning \\) -print -quit)\" ]"
 fi
 missing_plugins() { grep -vE '^\s*(#|$)' "$FILES/plugins.manifest" | while read -r path _; do
   [ -f "$MOODLE_DIR/public/$path/version.php" ] || echo "$path"; done; }
