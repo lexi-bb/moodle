@@ -138,7 +138,8 @@
             }
             if ($messaging.length) {
                 var msgHref = $messaging.find('a.popover-region-toggle').attr('href') || '#';
-                var $msgItem = $('<a class="dropdown-item" role="menuitem" tabindex="-1"><i class="fa fa-comment fa-fw"></i> Messages</a>');
+                var $msgItem = $('<a class="dropdown-item" role="menuitem" tabindex="-1">' +
+                    '<i class="fa fa-comment fa-fw"></i> Messages</a>');
                 $msgItem.attr('href', msgHref);
                 $msgItem.on('click', function(e) {
                     e.preventDefault();
@@ -148,7 +149,8 @@
                 $messaging.addClass('d-none');
             }
             if ($notifications.length) {
-                var $notifItem = $('<a class="dropdown-item" role="menuitem" tabindex="-1"><i class="fa fa-bell fa-fw"></i> Notifications</a>');
+                var $notifItem = $('<a class="dropdown-item" role="menuitem" tabindex="-1">' +
+                    '<i class="fa fa-bell fa-fw"></i> Notifications</a>');
                 $notifItem.on('click', function(e) {
                     e.preventDefault();
                     $notifications.find('.popover-region-toggle').trigger('click');
@@ -159,7 +161,8 @@
         }
 
         // Changes by @bb: move search box into the All Courses h2 so it sits inline with the "All Courses" heading.
-        var $searchBox = $('#page-content > #region-main-box > #region-main > div[role="main"] > .box.py-3.d-flex.justify-content-center').first();
+        var $searchBox = $('#page-content > #region-main-box > #region-main > div[role="main"]' +
+            ' > .box.py-3.d-flex.justify-content-center').first();
         var $allCoursesHeading = $('#frontpage-available-course-list > h2').first();
         if ($searchBox.length && $allCoursesHeading.length) {
             $allCoursesHeading.append($searchBox);

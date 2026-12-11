@@ -126,7 +126,7 @@
             font-size: 16px;
             font-weight: 900;
             text-decoration: none;
-            color: #302F26;
+            color: #302f26;
             letter-spacing: -0.8px;
             text-transform: uppercase;
             padding: 4px 8px;
@@ -151,7 +151,8 @@
 
 /* Changes by @bb: push main header down to account for top bar */
 #header.fixed-top {
-    top: 69px; /* Changes by @bb — exact top-bar height (16px padding x2 + 36px nav row + 1px border), measured live; 70px left a 1px seam */
+    /* Changes by @bb — exact top-bar height (16px padding x2 + 36px nav row + 1px border), measured live; 70px left a 1px seam */
+    top: 69px;
     /* Changes by @bb: hide logo in lower header since it's in the top bar now */
     .navbar-brand {
         display: none;
@@ -221,7 +222,8 @@ body {
         padding-top: 78px;
     }
     body:not(.pagelayout-maintenance) #page-wrapper {
-        margin-top: 60px; /* Changes by @bb: only the lower header height — the top bar is already handled by body padding-top: 78px */
+        /* Changes by @bb: only the lower header height — the top bar is already handled by body padding-top: 78px */
+        margin-top: 60px;
     }
 
     /* Changes by @bb: on mobile, ensure usernavigation fills the lower-header
@@ -270,7 +272,7 @@ body {
 /* Header */
 #header {
     border-bottom: 1px solid $color_whisper;
-    background: #ADB185; /* Changes by @bb — lower header background color */
+    background: #adb185; /* Changes by @bb — lower header background color */
     &.navbar.fixed-top {
         /* Changes by @bb: flex layout to keep logo left, nav + user right */
         .container-fluid.navbar-nav {
@@ -368,9 +370,9 @@ body {
         .login {
             /* Changes by @bb: match the top-header nav link color (#302F26)
                for the guest "Create an account or Log in" strip (was white). */
-            color: #302F26;
+            color: #302f26;
             a {
-                color: #302F26;
+                color: #302f26;
             }
         }
         a.dropdown-toggle {

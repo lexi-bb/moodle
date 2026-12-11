@@ -278,7 +278,7 @@
    ============================================================ */
 /* Changes by @bb: all values below measured from beta.basilicabio.org (baseline). */
 #page-footer .footer-main.footer-custom {
-    background: #E0DACB;
+    background: #e0dacb;
     padding: 48px 24px;
     min-height: 228px;
     position: relative;
@@ -308,7 +308,9 @@
             align-items: flex-start;
             gap: 8px;
             text-decoration: none;
-            &:hover { text-decoration: none; }
+            &:hover {
+                text-decoration: none;
+            }
         }
 
         .footer-logo {
@@ -381,11 +383,11 @@
                 text-decoration: underline;
                 text-transform: none;
                 letter-spacing: normal;
-                color: #302F26;
+                color: #302f26;
 
                 &:hover,
                 &:focus {
-                    color: #302F26;
+                    color: #302f26;
                     text-decoration: underline;
                     opacity: 0.75;
                 }

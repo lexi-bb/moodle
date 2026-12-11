@@ -114,11 +114,21 @@
             box-sizing: border-box;
             /* Use same responsive container widths as Bootstrap .container */
             width: 100%;
-            @media (min-width: 576px) { max-width: 540px; }
-            @media (min-width: 768px) { max-width: 720px; }
-            @media (min-width: 992px) { max-width: 960px; }
-            @media (min-width: 1200px) { max-width: 1140px; }
-            @media (min-width: 1400px) { max-width: 1320px; }
+            @media (min-width: 576px) {
+                max-width: 540px;
+            }
+            @media (min-width: 768px) {
+                max-width: 720px;
+            }
+            @media (min-width: 992px) {
+                max-width: 960px;
+            }
+            @media (min-width: 1200px) {
+                max-width: 1140px;
+            }
+            @media (min-width: 1400px) {
+                max-width: 1320px;
+            }
         }
     }
     /* Changes by @bb — search box positioned absolutely at right side of the h2 */
@@ -136,7 +146,7 @@
         .input-group {
             /* Changes by @bb — pill-shape search bar with tan background */
             position: relative;
-            background: #E0DACB;
+            background: #e0dacb;
             border-radius: 999px;
             padding: 0;
             overflow: hidden;
@@ -149,11 +159,11 @@
                 font-size: 14px;
                 font-family: 'Epilogue', sans-serif;
                 font-weight: 400;
-                color: #302F26;
+                color: #302f26;
                 box-shadow: none;
 
                 &::placeholder {
-                    color: #6B6758;
+                    color: #6b6758;
                 }
 
                 &:focus {
@@ -177,7 +187,7 @@
                 left: 16px;
                 top: 50%;
                 transform: translateY(-50%);
-                color: #302F26;
+                color: #302f26;
                 font-size: 14px;
                 pointer-events: none;
                 z-index: 2;
@@ -186,7 +196,7 @@
     }
     #frontpage-available-course-list,
     #site-news-forum {
-        background-color: #FBF6E8; /* Changes by @bb — match page background */
+        background-color: #fbf6e8; /* Changes by @bb — match page background */
     }
     .custom-alert-block {
         max-width: 1320px;
@@ -1087,7 +1097,6 @@
             }
         }
         .available-content {
-            display: block;
             position: relative;
             background: $white;
             border-radius: 10px;
@@ -1162,8 +1171,8 @@
                         font-weight: 400;
                         padding: 4px 12px;
                         border-radius: 20px;
-                        background-color: #ADB185; /* Changes by @bb — match My Courses tag color for consistency */
-                        color: #302F26;
+                        background-color: #adb185; /* Changes by @bb — match My Courses tag color for consistency */
+                        color: #302f26;
                         display: inline-block;
                         white-space: nowrap;
                         flex-shrink: 0;
@@ -1645,7 +1654,7 @@
         font-weight: 300;
         font-size: 36px;
         line-height: 40px;
-        color: #313C0A;
+        color: #313c0a;
         margin-bottom: 16px;
     }
 
@@ -1680,7 +1689,7 @@
             align-items: flex-start;
             padding: 20px;
             gap: 10px;
-            background: #E0DACB;
+            background: #e0dacb;
             border-radius: 10px; /* Match Available course card border-radius */
             flex: 1 1 0;
 
@@ -1697,7 +1706,7 @@
                     font-size: 72px;
                     line-height: 72px;
                     letter-spacing: -3.6px;
-                    color: #302F26;
+                    color: #302f26;
                 }
 
                 .stat-icon {
@@ -1713,13 +1722,17 @@
                     }
 
                     &.stat-icon-green {
-                        background: #E8FFE8;
-                        i { color: #11C711; }
+                        background: #e8ffe8;
+                        i {
+                            color: #11c711;
+                        }
                     }
 
                     &.stat-icon-blue {
-                        background: #EAEDFF;
-                        i { color: #343B6E; }
+                        background: #eaedff;
+                        i {
+                            color: #343b6e;
+                        }
                     }
                 }
             }
@@ -1737,7 +1750,7 @@
                 line-height: 16px;
                 letter-spacing: 1.2px;
                 text-transform: uppercase;
-                color: #302F26;
+                color: #302f26;
                 text-decoration: none;
 
                 i {
@@ -1746,7 +1759,7 @@
 
                 &:hover,
                 &:focus {
-                    color: #302F26;
+                    color: #302f26;
                     opacity: 0.75;
                     text-decoration: none;
                 }
@@ -1762,7 +1775,7 @@
         justify-content: flex-end;
         align-items: stretch;
         padding: 0;
-        background: #E0DACB;
+        background: #e0dacb;
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
@@ -1809,13 +1822,13 @@
                     display: inline-flex;
                     align-items: center;
                     padding: 4px 8px;
-                    background: #ADB185;
+                    background: #adb185;
                     border-radius: 999px;
                     font-family: 'Epilogue', sans-serif;
                     font-weight: 400;
                     font-size: 12px;
                     line-height: 12px;
-                    color: #302F26;
+                    color: #302f26;
                 }
             }
 
@@ -1833,7 +1846,7 @@
                     font-weight: 400;
                     font-size: 24px;
                     line-height: 29px;
-                    color: #000000;
+                    color: #000;
                 }
 
                 p {
@@ -1843,7 +1856,7 @@
                     font-weight: 400;
                     font-size: 16px;
                     line-height: 20px;
-                    color: #000000;
+                    color: #000;
                     overflow: hidden;
                     display: -webkit-box;
                     -webkit-line-clamp: 2;
@@ -1861,7 +1874,7 @@
                 .progress-bar-outer {
                     width: 100%;
                     height: 13px;
-                    background: #FBF6E8;
+                    background: #fbf6e8;
                     border-radius: 9999px;
                     overflow: hidden;
 
@@ -1878,7 +1891,7 @@
                     font-weight: 400;
                     font-size: 12px;
                     line-height: 15px;
-                    color: #000000;
+                    color: #000;
                 }
             }
         }
@@ -1955,7 +1968,7 @@
     align-items: center;
     gap: 16px;
     padding: 40px 20px;
-    background: #E0DACB;
+    background: #e0dacb;
     border-radius: 10px;
     text-align: center;
     p {
@@ -1963,7 +1976,7 @@
         font-family: 'Averia Serif Libre', serif;
         font-weight: 400;
         font-size: 18px;
-        color: #302F26;
+        color: #302f26;
     }
 }
 
@@ -1978,7 +1991,7 @@
     .guest-login-card {
         max-width: 540px;
         margin: 0 auto;
-        background: #FBF6E8;
+        background: #fbf6e8;
         border-radius: 10px;
         padding: 32px 40px;
         box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
@@ -1989,7 +2002,7 @@
         font-weight: 400;
         font-size: 24px;
         line-height: 1.3;
-        color: #302F26;
+        color: #302f26;
         margin: 0 0 20px;
     }
 
@@ -2008,7 +2021,7 @@
             font-family: 'Epilogue', sans-serif;
             font-weight: 400;
             font-size: 14px;
-            color: #302F26;
+            color: #302f26;
             min-width: 80px;
             margin: 0;
         }
@@ -2017,12 +2030,12 @@
             flex: 1;
             height: 36px;
             padding: 6px 12px;
-            background: #E0DACB;
+            background: #e0dacb;
             border: 1px solid transparent;
             border-radius: 20px;
             font-family: 'Epilogue', sans-serif;
             font-size: 14px;
-            color: #302F26;
+            color: #302f26;
 
             &:focus {
                 outline: none;
@@ -2057,13 +2070,13 @@
 
     .btn-create-account {
         background: transparent;
-        color: #302F26;
-        border: 1px solid #302F26;
+        color: #302f26;
+        border: 1px solid #302f26;
 
         &:hover,
         &:focus {
             background: rgba(48, 47, 38, 0.05);
-            color: #302F26;
+            color: #302f26;
             text-decoration: none;
         }
     }
