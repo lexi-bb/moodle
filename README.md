@@ -14,23 +14,20 @@
   - [Scenario 3 — Update the OS](#scenario-3--update-the-os)
   - [Scenario 4 — Respond to a CVE](#scenario-4--respond-to-a-cve)
   - [Scenario 5 — Change the theme](#scenario-5--change-the-theme)
-- [Part 2 — Cutover from Bitnami (one-time, pending)](#part-2--cutover-from-bitnami-one-time-pending)
+- [Part 2 — Bitnami decommission (pending)](#part-2--bitnami-decommission-pending)
 - [Part 3 — Routine Operations](#part-3--routine-operations)
 - [Part 4 — AWS Infrastructure Reference](#part-4--aws-infrastructure-reference)
 - [Part 5 — Reference](#part-5--reference)
-- [Appendix A — STALE: Bitnami Legacy Reference](#appendix-a--stale-bitnami-legacy-reference)
-- [Appendix B — STALE: Migration History](#appendix-b--stale-migration-history)
+- [Appendix — STALE: Migration History](#appendix--stale-migration-history)
 
 ---
 
 ## Status
 
-*As of 2026-12-11.*
+*As of 2026-12-15.*
 
-- **Production** (`learn.basilicabio.org`) still runs on the old **Bitnami** instance (`ip-172-31-54-96`), Moodle **5.1.3**. Its nightly backup works again since 2026-10-05.
-- **The replacement image is `basilicabio-moodle-5.1.10-20261211-v18`** (Moodle 5.1.10, MariaDB 12.3.4, PHP 8.3 patched for PHP2SHELL, 9 plugins, Basilica theme), baked from provisioning v18 (commit `8c877e1`). It has not been validated on its own. Its predecessor `…-20261211-v17` (since deregistered) passed a restore of production data, clean *Security checks*, and a full backup-then-restore cycle on the new stack, and v18 differs from v17 only in how `bake.sh` copies the theme out of the repository; the installed theme files were verified identical. The restore at cutover ([R3](#r3--deploy-an-image-to-production) step 3) exercises v18 with production data before users reach it.
-- **Cutover has not happened.** See [Part 2](#part-2--cutover-from-bitnami-one-time-pending). `moodle-restore.sh promote` has never run.
-- **Urgency:** the Bitnami instance's bundled PHP has probably not been patched for PHP2SHELL (disclosed 2026-10-21), because Bitnami no longer maintains the image. Cut over soon, and check the Bitnami PHP version in the meantime.
+- **Production** (`learn.basilicabio.org`) runs on the self-managed stack (`ip-172-31-45-201`) from image `basilicabio-moodle-5.1.10-20261211-v18` (Moodle 5.1.10, MariaDB 12.3.4, PHP 8.3 patched for PHP2SHELL, 9 plugins, Basilica theme), baked from provisioning v18 (commit `8c877e1`). It replaced the Bitnami instance on 2026-12-15 through [R3](#r3--deploy-an-image-to-production), which was also the first run of `moodle-restore.sh promote`.
+- **The old Bitnami instance is stopped**, kept as the rollback until it is terminated. See [Part 2](#part-2--bitnami-decommission-pending).
 - **Deadline:** Moodle 5.1 security support ends **19 April 2027**. The move to 5.3 LTS is [Scenario 1b](#1b-major-upgrade-eg-51--53-lts).
 
 ---
@@ -171,8 +168,6 @@ Run this for every new image before it reaches production.
 
 A **blue/green** swap: the running instance ("blue") is never modified. A new instance ("green") is built from the new image, restored from a fresh backup, checked while no users can reach it, and only then given the DNS name. Blue stays intact as the rollback.
 
-> **This runbook has not run end to end yet.** Its first use is the [Bitnami cutover](#part-2--cutover-from-bitnami-one-time-pending), which also gives `promote` its first run.
-
 1. **Pick a low-traffic window** and tell users. Expect 30–60 minutes of maintenance mode; anything users submit after the final backup would be lost.
 2. **On blue:** *Site administration > Server > Maintenance mode* → Enable. Admins can still log in, but the maintenance page has no login link: go to `/login/index.php` directly. (CLI maintenance, `maintenance.php --enable`, locks out admins too.) Then take the final backup:
    ```bash
@@ -197,20 +192,17 @@ A **blue/green** swap: the running instance ("blue") is never modified. A new in
    Check `https://learn.basilicabio.org`: log in, open a course.
 7. **Take a backup by hand** on green and check the log ends with `Backup complete`.
 8. **Next morning,** check the 02:00 run: `sudo tail -8 /opt/backup/site_backup.log`.
-9. **Keep blue stopped for at least a week** (two weeks for Bitnami), then terminate it.
+9. **Keep blue stopped for at least a week**, then terminate it.
 
 #### Rolling back
 
-Blue is still a complete production instance: R3 only put it in maintenance mode and stopped it. Its `config.php` (`wwwroot = https://learn.basilicabio.org`), certificate and backup cron are all intact. So rollback is just restarting it. **Do not run `moodle-restore.sh promote` on blue.** It isn't needed, the Bitnami instance doesn't have the script, and on a self-managed blue it would request a certificate blue already has.
+Blue is still a complete production instance: R3 only put it in maintenance mode and stopped it. Its `config.php` (`wwwroot = https://learn.basilicabio.org`), certificate and backup cron are all intact. So rollback is just restarting it. **Do not run `moodle-restore.sh promote` on blue.** It isn't needed, and it would request a certificate blue already has.
 
 1. **Stop green** (*EC2 > Instance state > Stop*). Keep it until you know why the rollback was needed.
 2. **Start blue.** It gets a new public IP, since there is no Elastic IP.
 3. **Point `learn.basilicabio.org` at blue:**
-   - Self-managed blue: automatic. `update-dns` runs at boot; check with `journalctl -u update-dns -b`.
-   - Bitnami blue: automatic only if its DNS updater is enabled (`systemctl is-enabled update-dns` on the Bitnami host; see [Part 2](#before-cutover)). Otherwise, in Route 53 set the A record in the `learn.basilicabio.org` zone to blue's new public IP.
-4. **Turn off maintenance mode** on blue (step 2 of R3 turned it on):
-   - Self-managed: `sudo -u www-data php /var/www/moodle/admin/cli/maintenance.php --disable`
-   - Bitnami: `sudo -u daemon /opt/bitnami/php/bin/php /bitnami/moodle/admin/cli/maintenance.php --disable`
+   Automatic: `update-dns` runs at boot; check with `journalctl -u update-dns -b`.
+4. **Turn off maintenance mode** on blue (step 2 of R3 turned it on): `sudo -u www-data php /var/www/moodle/admin/cli/maintenance.php --disable`
 5. **Check** `https://learn.basilicabio.org` once `dig +short learn.basilicabio.org` returns blue's IP (TTL 60 s): log in, open a course.
 6. **Next morning,** check blue's 02:00 backup ran (`sudo tail -8 /opt/backup/site_backup.log`).
 
@@ -255,13 +247,6 @@ A separate project, not a maintenance task. **Target LTS releases only** (5.3 LT
 **The Moodle admin page is only for finding updates.** *Site administration > Plugins > Plugins overview > Check for available updates* lists newer releases, and Moodle emails admins about them. Use it to decide what to update, then make the change in `prod-plugins.txt`.
 
 You can't install or update plugins from the admin page on the new stack: the code tree is owned by root and read-only to Moodle, so Moodle's installer has nowhere to write. That is deliberate. A plugin updated from the admin page would exist only on that one instance, and the next image would silently go back to the old version.
-
-> **Before cutover, the Bitnami site can still update plugins from its admin page. Don't.** If it happens anyway, the image's pinned version is now *older* than production's. Moodle refuses to downgrade a plugin, so the next restore stops at `upgrade.php` with a downgrade error, and the restore report flags the mismatch. Nothing reverts silently, but the image is unusable until `prod-plugins.txt` catches up. To catch up, copy production's actual list out of the latest backup, which always contains it:
-> ```bash
-> aws s3 cp s3://moodle-site-backup-792967988841-us-west-2-an/moodle-full-backup-<timestamp>.tar .
-> tar -xOf moodle-full-backup-<timestamp>.tar ./plugins.txt | grep -v '^#' > prod-plugins.txt
-> ```
-> Then continue from step 3.
 
 #### Steps
 
@@ -376,29 +361,21 @@ The theme's `version.php` only needs a bump if the change adds settings or needs
 
 ---
 
-## Part 2 — Cutover from Bitnami (one-time, pending)
+## Part 2 — Bitnami decommission (pending)
 
-The first run of [R3](#r3--deploy-an-image-to-production), with the Bitnami instance as blue.
+The Bitnami instance (`ip-172-31-54-96`, Moodle 5.1.3) has been stopped, not terminated, since the 2026-12-15 cutover. Keep it stopped for two weeks, until at least 2026-12-29: it is the only copy of anything the migration missed.
 
-### Before cutover
+**Rolling back to it** follows [Rolling back](#rolling-back), except:
+- DNS: its own DNS updater may not be enabled (`systemctl is-enabled update-dns` on the Bitnami host). If not, in Route 53 set the A record in the `learn.basilicabio.org` zone to its new public IP by hand.
+- Maintenance mode: `sudo -u daemon /opt/bitnami/php/bin/php /bitnami/moodle/admin/cli/maintenance.php --disable`
+- Its paths differ: code in `/bitnami/moodle/` (web root `public/`), moodledata in `/bitnami/moodledata/`, database `bitnami_moodle` via `/opt/bitnami/mariadb/bin/mariadb`.
 
-- **Decide how to test `promote`.** It has never run, and it takes over `learn.basilicabio.org`. The practical choice is to treat its first run as the cutover, with Bitnami stopped but intact as the rollback.
-- **Use the v18 image.** It is the only image left (v17 is deregistered). If R3's checks on v18 find a problem, there is no older image to fall back to: abort the cutover (blue is untouched until step 4), fix, and rebake. Rebaking takes about 30 minutes, since the image can always be rebuilt from git.
-- **Check the Bitnami rollback path.** Rollback means starting the Bitnami instance again. Confirm whether its own DNS updater is enabled (`systemctl is-enabled update-dns` on the Bitnami host). If not, rollback also means setting the Route 53 A record to its IP by hand.
-
-### Differences from R3 for this cutover
-
-- Bitnami's backup script is the same dual-stack `backup_moodle.sh`, so step 2 is unchanged.
-- The restore upgrades production's data from 5.1.3 to the image's release.
-- Visible changes users will notice: nav and footer links now go to `https://basilicabio.org` (theme commit `4f637e7`), and the site is HTTPS-only with a canonical hostname.
-- Keep the Bitnami instance **stopped for two weeks**, not one. It is the only copy of anything the migration missed.
-
-### Before terminating the Bitnami instance
+### Before terminating it
 
 - **Full-tree diff** (open since Phase 0.2): compare `/bitnami/moodle/` against pristine Moodle **5.1.3** plus the pinned plugin releases, with `diff -rq --strip-trailing-cr` (the live tree has CRLF line endings), excluding `config.php`, `public/theme/academi/` and the plugin directories (diff those against their own releases). Also run `grep -r 'Changes by @bb' /bitnami/moodle`. Anything that differs is undocumented customization.
 - **Snapshot its EBS volume** before terminating, and keep the snapshot until the next quarterly restore test passes.
 
-### Open items that do not block cutover
+### Open items
 
 - **Tags.** No tags exist yet. Create `vendor-v5.1` on `695db7a` (the fork point used for theme merges), and tag each provisioning commit that becomes an image (`v17` on `04a65f0`, `v18` on `8c877e1`).
 - **Stale `theme.min.js`.** Decide whether to rebuild it ([risk register](#theme-risk-register)).
@@ -426,7 +403,7 @@ The first run of [R3](#r3--deploy-an-image-to-production), with the Bitnami inst
 | Every 2–3 years | Moodle LTS upgrade | [Scenario 1b](#1b-major-upgrade-eg-51--53-lts) |
 
 **Deadlines:**
-- **As soon as practical:** cut over from Bitnami ([Part 2](#part-2--cutover-from-bitnami-one-time-pending)).
+- **After 2026-12-29:** terminate the Bitnami instance ([Part 2](#part-2--bitnami-decommission-pending)).
 - **Early 2027:** Moodle 5.3 LTS, once the plugins support it.
 - **19 April 2027:** Moodle 5.1 security support ends.
 
@@ -590,7 +567,7 @@ All plugins' `requires` are satisfied by Moodle 5.1. `requires` is only a minimu
 
 ### Version & support timeline
 
-- Image: Moodle **5.1.10** (released 2026-12-07). Production (Bitnami): 5.1.3.
+- Production: Moodle **5.1.10** (released 2026-12-07).
 - 5.1 general support ended 2026-10-05; **security support ends 2027-04-19**.
 - **5.3 LTS** released 2026-10-05; supported to October 2029. The target for the next major.
 - 5.2 security support ends October 2027; skipped.
@@ -639,44 +616,7 @@ act push -W .github/workflows/moodle-ci.yml -P ubuntu-24.04=local/act-ubuntu:24.
 
 ---
 
-## Appendix A — STALE: Bitnami Legacy Reference
-
-> ⚠️ **STALE after cutover.** This applies only to the old Bitnami instance (`ip-172-31-54-96`), which stays in production until [Part 2](#part-2--cutover-from-bitnami-one-time-pending) is done and is then stopped and terminated. Never use it for new instances. Delete this appendix when the Bitnami instance is terminated.
-
-### Paths and commands
-
-| Item | Bitnami | Self-managed |
-|---|---|---|
-| Moodle code | `/bitnami/moodle/` (web root `public/`) | `/var/www/moodle/` |
-| `config.php` | `/bitnami/moodle/config.php` | `/var/www/moodle/config.php` |
-| Moodledata | `/bitnami/moodledata/` | `/var/moodledata/` |
-| Theme | `/bitnami/moodle/public/theme/academi/` | `/var/www/moodle/public/theme/academi/` |
-| File owner | `daemon:daemon` | `root:root` (code), `www-data` (moodledata) |
-| PHP binary | `/opt/bitnami/php/bin/php` | `/usr/bin/php` |
-| Database / client | `bitnami_moodle`, `/opt/bitnami/mariadb/bin/mariadb` | `moodle`, `/usr/bin/mariadb` |
-| MariaDB version | 12.2.2 | 12.3 LTS |
-| Apache config | `/opt/bitnami/apache/conf/` | `/etc/apache2/` |
-| Certificates | `/opt/bitnami/apache/conf/bitnami/certs/` (`bncert-tool`) | `/etc/letsencrypt/` (certbot) |
-| Service control | `sudo /opt/bitnami/ctlscript.sh status \| restart apache \| restart mariadb` | `sudo systemctl … apache2 / mariadb` |
-
-- **Database shell:** `/opt/bitnami/mariadb/bin/mariadb -u root -p bitnami_moodle`. The root password is the Moodle admin password unless changed separately.
-- **List the non-core plugins:**
-  ```bash
-  sudo -u daemon /opt/bitnami/php/bin/php -r '
-  define("CLI_SCRIPT", true); require "/bitnami/moodle/config.php";
-  foreach (core_plugin_manager::instance()->get_plugins() as $ps)
-    foreach ($ps as $p) if (!$p->is_standard())
-      echo $p->component, " ", $p->versiondisk, " ", $p->release, "\n";' | sort
-  ```
-  (Backups now include this list as `plugins.txt`.)
-- **Backups** run from root's crontab at 02:00 with the same dual-stack `/opt/backup/backup_moodle.sh`, which detects Bitnami by `/bitnami/moodle` and needs `/opt/backup/.my.cnf`. The root filesystem is only 9.7 GB (`/` and `/bitnami` share it); keep an eye on it.
-- **TLS:** `sudo /opt/bitnami/bncert-tool` (domain `learn.basilicabio.org`, no `www`, redirect on). Renewal is a cron job the tool created.
-- **Debugging is on in production:** `config.php` sets `$CFG->debug = E_ALL` and `$CFG->debugdisplay = 1`, which shows stack traces to visitors. Not worth fixing before cutover; the new stack writes `config.php` with debugging off.
-- Do not upgrade Moodle on this instance. Bitnami no longer maintains the image; the way off is the cutover.
-
----
-
-## Appendix B — STALE: Migration History
+## Appendix — STALE: Migration History
 
 > ⚠️ **STALE — history, not instructions.** Kept to explain why things are the way they are. The current procedures are in Parts 1–4.
 
@@ -695,7 +635,9 @@ act push -W .github/workflows/moodle-ci.yml -P ubuntu-24.04=local/act-ubuntu:24.
 - v14, `…-5.1.10-20261210-v14`: Moodle 5.1.10, new MariaDB repo-setup checksum. First restore that ran the `plugins.txt` comparison (19/19 matched).
 - v15–v16: fixes from *Security checks* — Apache rules returning 404 for internal files (`tests/`, `environment.xml`, `db/*.xml`, readmes, upgrade notes, composer/phpunit files), and the code tree made root-owned (`public/config.php` had been writable by PHP). v16 passed with no manual fixes.
 - v17, `basilicabio-moodle-5.1.10-20261211-v17`: `BACKUP_USER` grants fixed. Passed the backup cycle (backup `validation/moodle-full-backup-2026-12-11_20-23-08.tar` restored onto a fresh instance).
-- v18, `basilicabio-moodle-5.1.10-20261211-v18` (baked 2026-12-11 from the release archive, commit `8c877e1`): `bake.sh` installs the theme from `basilicabio-theme/` and refuses to put provisioning files in the web root. Theme content identical to v17. Not validated separately; the cutover restore is its first restore. The v17 image has been deregistered.
+- v18, `basilicabio-moodle-5.1.10-20261211-v18` (baked 2026-12-11 from the release archive, commit `8c877e1`): `bake.sh` installs the theme from `basilicabio-theme/` and refuses to put provisioning files in the web root. Theme content identical to v17. Not validated separately; the cutover restore was its first restore. The v17 image has been deregistered.
+
+**Cutover (2026-12-15).** v18 replaced the Bitnami instance via R3, the first run of `promote`. It needed the `/moodle/ops-email` parameter created first. During maintenance mode the maintenance page has no login link; admins log in at `/login/index.php`.
 
 **Incidents and lessons.**
 - *Production backups failed 2026-09-26 → 2026-10-05.* The new-stack backup script, installed on the Bitnami host, called `/usr/bin/mariadb-dump`, which Bitnami doesn't have, and logged only "dump failed". Fixed by the dual-stack script, which logs the reason. Nine days of backups are missing. Lesson: check the backup log weekly.
