@@ -174,7 +174,7 @@ A **blue/green** swap: the running instance ("blue") is never modified. A new in
 > **This runbook has not run end to end yet.** Its first use is the [Bitnami cutover](#part-2--cutover-from-bitnami-one-time-pending), which also gives `promote` its first run.
 
 1. **Pick a low-traffic window** and tell users. Expect 30–60 minutes of maintenance mode; anything users submit after the final backup would be lost.
-2. **On blue:** *Site administration > Server > Maintenance mode* → Enable. Admins can still log in. Then take the final backup:
+2. **On blue:** *Site administration > Server > Maintenance mode* → Enable. Admins can still log in, but the maintenance page has no login link: go to `/login/index.php` directly. (CLI maintenance, `maintenance.php --enable`, locks out admins too.) Then take the final backup:
    ```bash
    sudo /opt/backup/backup_moodle.sh; sudo tail -8 /opt/backup/site_backup.log
    ```
@@ -183,7 +183,7 @@ A **blue/green** swap: the running instance ("blue") is never modified. A new in
    ```bash
    sudo moodle-restore.sh restore --backup-key moodle-full-backup-<timestamp>.tar
    ```
-   Run the browser checks from [R2 step 3](#r2--validate-an-image) at `http://<green public DNS>/`. Green shows the maintenance page to non-admins, because maintenance mode came with the backup.
+   Run the browser checks from [R2 step 3](#r2--validate-an-image) at `http://<green public DNS>/`. Green shows the maintenance page to non-admins, because maintenance mode came with the backup. Log in at `http://<green public DNS>/login/index.php`.
 4. **Stop blue** (*EC2 > Instance state > Stop*, not Terminate). Stopping it also stops its 02:00 backup, so it cannot upload a stale backup that a later restore would pick as the newest.
 5. **Promote green:**
    ```bash
